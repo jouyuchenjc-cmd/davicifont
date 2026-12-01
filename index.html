@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant" data-v="20261201h">
+<html lang="zh-Hant" data-v="20261201i">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,7 +24,7 @@
   }, true);
 })();
 </script>
-<link rel="stylesheet" href="style.css?v=20261201h">
+<link rel="stylesheet" href="style.css?v=20261201i">
 </head>
 <body>
 <main>
@@ -98,9 +98,9 @@
             </label>
           </div>
           <div class="opt-row">
-            <label class="ctl">署名字級
+            <label class="ctl">頂部署名字級
               <input id="ls" type="range" min="10" max="48" value="18">
-              <input id="lsn" class="num-in" type="number" min="10" max="48" step="1" value="18" inputmode="numeric" aria-label="署名字級數值">
+              <input id="lsn" class="num-in" type="number" min="10" max="48" step="1" value="18" inputmode="numeric" aria-label="頂部署名字級數值">
             </label>
           </div>
         </div>
@@ -123,6 +123,23 @@
           </div>
           <div class="opt-row">
             <label class="switch"><input id="cr" type="checkbox" checked><span class="track"></span>加上署名</label>
+          </div>
+          <label class="field">署名文字（會印在圖片上）
+            <input id="crt" type="text" maxlength="80" value="© 2026 Triple.Cell_illustration × Lurn Creative Ltd." spellcheck="false" autocomplete="off">
+          </label>
+          <div class="opt-row">
+            <label class="ctl">署名字級
+              <input id="crs" type="range" min="1" max="10" value="2">
+              <input id="crsn" class="num-in" type="number" min="1" max="10" step="1" value="2" inputmode="numeric" aria-label="圖上署名字級數值">
+            </label>
+          </div>
+          <div class="opt-row">
+            <span class="lbl">署名位置</span>
+            <div class="seg" role="group" aria-label="署名位置">
+              <button type="button" class="toggle" data-ca="left" aria-pressed="false">靠左</button>
+              <button type="button" class="toggle" data-ca="center" aria-pressed="true">置中</button>
+              <button type="button" class="toggle" data-ca="right" aria-pressed="false">靠右</button>
+            </div>
           </div>
           <p class="note small left">圖片只會在你的瀏覽器裡處理，不會上傳到任何地方。</p>
         </div>
@@ -203,6 +220,6 @@
   <p>目前只有 A–Z、a–z、0–9 與常用標點（共 94 個字元），沒有重音字母（如 é、ñ）、中文與其他符號，這些字會顯示成備用字體（思源黑體）。</p>
   <p class="copy">&copy; 2026 Triple.Cell_illustration &times; Lurn Creative Ltd.<br>未經許可請勿下載、轉載或用於商業用途。</p>
 </footer>
-<script src="app.js?v=20261201h"></script>
+<script src="app.js?v=20261201i"></script>
 </body>
 </html>

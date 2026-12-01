@@ -1,5 +1,5 @@
 (function () {
-  var APP_VERSION = "20261201h";
+  var APP_VERSION = "20261201i";
   // 網頁（index.html）和程式（app.js）版本不一致時，直接提示，而不是悄悄壞掉
   if (document.documentElement.getAttribute("data-v") !== APP_VERSION && window.__showErr) {
     window.__showErr("頁面檔案版本不一致：請把 index.html、style.css、app.js 三個檔案都重新上傳，然後重新整理（手機請清除瀏覽器快取或關掉分頁重開）。");
@@ -109,7 +109,7 @@
   };
   var RATIO = { "1:1": [1080, 1080], "4:5": [1080, 1350], "9:16": [1080, 1920] };
   function clampR(n) { return Math.max(-0.5, Math.min(1.5, n)); }   // 文字中心可以超出畫面，被照片邊緣切掉
-  var st = { img: null, imgUrl: null, ratio: "1:1", bg: "#EDE8DF", fg: "#2C3A4A", pct: 80, px: .5, py: .5, box: null, angle: 0, align: "center", credit: true };
+  var st = { img: null, imgUrl: null, ratio: "1:1", bg: "#EDE8DF", fg: "#2C3A4A", pct: 80, px: .5, py: .5, box: null, angle: 0, align: "center", credit: true, crText: "\u00A9 2026 Triple.Cell_illustration \u00D7 Lurn Creative Ltd.", crPct: 2, crAlign: "center" };
 
   /* ---- 顏色：少量常用色 + 彈出色盤（拖曳選色）+ 我的顏色（存在瀏覽器）+ 色碼 ---- */
   function normHex(v) {
@@ -235,6 +235,18 @@
   function onPs() { st.pct = +ps.value; if (document.activeElement !== psn) psn.value = ps.value; layoutText(); draw(); }
   ps.addEventListener("input", onPs); bindNumber(psn, ps, onPs);
   $("cr").addEventListener("change", function (e) { st.credit = e.target.checked; draw(); });
+  // 圖片上的署名：文字、字級、位置都可以自己改
+  $("crt").addEventListener("input", function (e) { st.crText = e.target.value; draw(); });
+  var crs = $("crs"), crsn = $("crsn");
+  function onCrs() { st.crPct = +crs.value; if (document.activeElement !== crsn) crsn.value = crs.value; draw(); }
+  crs.addEventListener("input", onCrs); bindNumber(crsn, crs, onCrs);
+  document.querySelectorAll("[data-ca]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      st.crAlign = b.dataset.ca;
+      document.querySelectorAll("[data-ca]").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      draw();
+    });
+  });
 
   /* ---- 對齊／位置／旋轉（位置不設邊界：字可以被照片邊緣切掉）---- */
   function setAlignUI() {
@@ -342,10 +354,13 @@
     });
     ctx.restore();
 
-    if (st.credit) {
-      ctx.font = "600 " + Math.round(W * .022) + 'px "Nunito", "Noto Sans TC", sans-serif';
-      ctx.textAlign = "center"; ctx.fillStyle = st.fg; ctx.globalAlpha = .7;
-      ctx.fillText("© 2026 Triple.Cell_illustration × Lurn Creative Ltd.", W / 2, H - W * .035);
+    if (st.credit && st.crText.trim()) {
+      var fs = Math.max(8, Math.round(W * st.crPct / 100));
+      ctx.font = "600 " + fs + 'px "Nunito", "Noto Sans TC", sans-serif';
+      var tw = ctx.measureText(st.crText).width, maxTw = W * .9;
+      if (tw > maxTw) { fs = Math.max(6, Math.floor(fs * maxTw / tw)); ctx.font = "600 " + fs + 'px "Nunito", "Noto Sans TC", sans-serif'; }   // 太長就縮小，不切掉
+      ctx.textAlign = st.crAlign; ctx.fillStyle = st.fg; ctx.globalAlpha = .7;
+      ctx.fillText(st.crText, st.crAlign === "left" ? W * .05 : st.crAlign === "right" ? W * .95 : W / 2, H - W * .035);
       ctx.globalAlpha = 1;
     }
   }

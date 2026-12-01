@@ -191,7 +191,8 @@ footer .copy { margin-top: 16px; line-height: 1.7; }
   background: var(--color-bg); color: var(--color-text);
   font: 400 24px/1.4 "Davinci Font", 'Noto Sans TC', sans-serif; outline: none;
 }
-.field textarea:focus { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+.field input[type="text"] { display: block; width: 100%; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--color-surface-low); border-radius: 8px; background: var(--color-bg); color: var(--color-text); font: 500 15px var(--ui); outline: none; }
+.field input[type="text"]:focus, .field textarea:focus { outline: 2px solid var(--color-primary); outline-offset: 1px; }
 .ws-panel .chips { justify-content: flex-start; margin-top: 12px; }
 .group { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--color-surface-low); display: flex; flex-direction: column; gap: 16px; }
 .group h3 { margin: 0; font-size: 14px; font-weight: 700; }
