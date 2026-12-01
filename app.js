@@ -1,5 +1,15 @@
 (function () {
-  function $(id) { return document.getElementById(id); }
+  var APP_VERSION = "20261201g";
+  // 網頁（index.html）和程式（app.js）版本不一致時，直接提示，而不是悄悄壞掉
+  if (document.documentElement.getAttribute("data-v") !== APP_VERSION && window.__showErr) {
+    window.__showErr("頁面檔案版本不一致：請把 index.html、style.css、app.js 三個檔案都重新上傳，然後重新整理（手機請清除瀏覽器快取或關掉分頁重開）。");
+  }
+  // 找不到元素時不讓整支程式當掉：回傳一個不會顯示的替身
+  function $(id) {
+    var el = document.getElementById(id);
+    if (!el) { if (window.console) console.warn("找不到 #" + id); el = document.createElement("div"); el.hidden = true; }
+    return el;
+  }
   var ed = $("ed"), ed2 = $("ed2"), lb = $("lb"), sz = $("sz"), ps = $("ps"), psn = $("psn"), tr = $("tr"), trn = $("trn");
   var ls = $("ls"), lsn = $("lsn"), mr = $("mr"), fl = $("fl"), mrWrap = $("mrWrap"), warn = $("warn");
   var root = document.documentElement;
@@ -247,26 +257,32 @@
     ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
     b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); step(); } });
   });
-  var rot = $("rot"), rotn = $("rotn");
+  var rot = $("rot"), rot2 = $("rot2"), rotn = $("rotn");
   function setAngle(v, src) {
     st.angle = +v;
-    if (src !== rot) rot.value = v;
+    if (src !== rot) rot.value = v; if (src !== rot2) rot2.value = v;
     if (document.activeElement !== rotn) rotn.value = v;
     draw();
   }
   rot.addEventListener("input", function () { setAngle(rot.value, rot); });
+  rot2.addEventListener("input", function () { setAngle(rot2.value, rot2); });
   bindNumber(rotn, rot, function () { setAngle(rot.value, rotn); });
   $("rst").addEventListener("click", function () { st.fx = ALIGN_FX[st.align]; st.fy = .5; setAngle(0); });
 
-  /* ---- 放大編輯：整個編輯器（大預覽 + 全部分頁）全螢幕 ---- */
-  var xp = $("xp"), wsEl = document.querySelector(".workspace");
+  /* ---- 放大編輯：圖片佔滿整個螢幕；按「編輯選項」才展開全部分頁 ---- */
+  var xp = $("xp"), ep = $("ep"), wsEl = document.querySelector(".workspace") || document.body;
+  function setPanelOpen(on) {
+    wsEl.classList.toggle("panel-open", on); ep.textContent = on ? "收起選項" : "編輯選項";
+    if (on) wsEl.scrollTop = 0;
+  }
   function setExpanded(on) {
-    closePop();
+    closePop(); setPanelOpen(false);
     wsEl.classList.toggle("expanded", on); document.body.classList.toggle("noscroll", on);
     xp.textContent = on ? "縮小" : "放大編輯";
-    if (on) wsEl.scrollTop = 0; else wsEl.scrollIntoView({ block: "start" });
+    if (on) wsEl.scrollTop = 0; else if (wsEl.scrollIntoView) wsEl.scrollIntoView({ block: "start" });
   }
   xp.addEventListener("click", function () { setExpanded(!wsEl.classList.contains("expanded")); });
+  ep.addEventListener("click", function () { setPanelOpen(!wsEl.classList.contains("panel-open")); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && wsEl.classList.contains("expanded") && !openPop) setExpanded(false); });
 
   function setImage(img, url) {
@@ -383,6 +399,7 @@
     }, "image/png");
   });
   $("sh").addEventListener("click", function () {
+    say("正在準備分享…");
     cv.toBlob(function (b) {
       if (!b) { say("無法產生圖片，請換一張照片再試。"); return; }
       var f = new File([b], "davinci-font.png", { type: "image/png" });
@@ -391,7 +408,8 @@
       } else if (navigator.share) {
         navigator.share({ title: "Davinci Font", url: location.href }).catch(function () {});
       } else if (navigator.clipboard) {
-        navigator.clipboard.writeText(location.href).then(function () { say("已複製網站連結，這個瀏覽器不支援直接分享圖片，請先下載圖片。"); });
+        navigator.clipboard.writeText(location.href).then(function () { say("已複製網站連結，這個瀏覽器不支援直接分享圖片，請先下載圖片。"); })
+          .catch(function () { say("這個瀏覽器不支援分享，請先下載圖片。"); });
       } else { say("這個瀏覽器不支援分享，請先下載圖片。"); }
     }, "image/png");
   });
