@@ -1,5 +1,5 @@
 (function () {
-  var APP_VERSION = "20261201i";
+  var APP_VERSION = "20261201j";
   // 網頁（index.html）和程式（app.js）版本不一致時，直接提示，而不是悄悄壞掉
   if (document.documentElement.getAttribute("data-v") !== APP_VERSION && window.__showErr) {
     window.__showErr("頁面檔案版本不一致：請把 index.html、style.css、app.js 三個檔案都重新上傳，然後重新整理（手機請清除瀏覽器快取或關掉分頁重開）。");
@@ -13,6 +13,7 @@
   var ed = $("ed"), ed2 = $("ed2"), lb = $("lb"), sz = $("sz"), ps = $("ps"), psn = $("psn"), tr = $("tr"), trn = $("trn");
   var ls = $("ls"), lsn = $("lsn"), mr = $("mr"), fl = $("fl"), mrWrap = $("mrWrap"), warn = $("warn");
   var root = document.documentElement;
+  var mq900 = window.matchMedia("(max-width: 900px)");
   function clamp01(n) { return Math.max(0, Math.min(1, n)); }
 
   /* ---------- 方向狀態：翻轉 = 整行水平翻轉 + 從右往左（字形正常、順序仍左到右）---------- */
@@ -287,8 +288,10 @@
   function setExpanded(on) {
     closePop();
     wsEl.classList.toggle("expanded", on); document.body.classList.toggle("noscroll", on);
+    wsEl.classList.toggle("panel-collapsed", on && mq900.matches);     // 窄螢幕：預設收起選項，圖片撐到最大
     xp.textContent = on ? "縮小" : "放大編輯";
     if (on) wsEl.scrollTop = 0; else if (wsEl.scrollIntoView) wsEl.scrollIntoView({ block: "start" });
+    fitCanvas();
   }
   xp.addEventListener("click", function () { setExpanded(!wsEl.classList.contains("expanded")); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && wsEl.classList.contains("expanded") && !openPop) setExpanded(false); });
@@ -308,6 +311,17 @@
   });
   $("clr").addEventListener("click", function () { setImage(null, null); });
 
+  var lastDim = "";
+  function fitCanvas() {
+    var wrap = cv.parentElement;
+    if (!(wsEl.classList.contains("expanded") && mq900.matches)) { cv.style.width = ""; cv.style.height = ""; return; }
+    cv.style.width = "10px"; cv.style.height = "10px";                 // 先縮到最小，量出剩下的空間
+    var aw = wrap.clientWidth, ah = wrap.clientHeight, r = cv.width / cv.height, w = Math.min(aw, ah * r);
+    cv.style.width = Math.max(10, Math.floor(w)) + "px"; cv.style.height = Math.max(10, Math.floor(w / r)) + "px";
+  }
+  if (window.ResizeObserver) new ResizeObserver(function () { fitCanvas(); }).observe(cv.parentElement);
+  window.addEventListener("resize", fitCanvas);
+
   function canvasDim() {
     if (st.img) {
       var k = Math.min(1, 1600 / Math.max(st.img.naturalWidth, st.img.naturalHeight));
@@ -319,6 +333,7 @@
   function draw() {
     var d = canvasDim(), W = d[0], H = d[1];
     cv.width = W; cv.height = H;
+    if (lastDim !== W + "x" + H) { lastDim = W + "x" + H; fitCanvas(); }      // 比例改變時重新算大小
     if (st.img) ctx.drawImage(st.img, 0, 0, W, H); else { ctx.fillStyle = st.bg; ctx.fillRect(0, 0, W, H); }
 
     var s = state(), base = 100;
@@ -421,8 +436,14 @@
 
   /* ---------- 分頁 ---------- */
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  function sheetMode() { return wsEl.classList.contains("expanded") && mq900.matches; }
   function showTab(tab, focus) {
     closePop();
+    if (sheetMode()) {            // 放大 + 窄螢幕：分頁就是展開／收起的開關
+      var open = !wsEl.classList.contains("panel-collapsed");
+      if (open && tab.getAttribute("aria-selected") === "true") { wsEl.classList.add("panel-collapsed"); fitCanvas(); return; }
+      wsEl.classList.remove("panel-collapsed");
+    }
     tabs.forEach(function (t) {
       var on = t === tab;
       t.setAttribute("aria-selected", on ? "true" : "false"); t.tabIndex = on ? 0 : -1;
@@ -430,6 +451,7 @@
     });
     if (focus) tab.focus();
     tab.scrollIntoView({ block: "nearest", inline: "center" });
+    fitCanvas();
   }
   tabs.forEach(function (t, i) {
     t.addEventListener("click", function () { showTab(t); });

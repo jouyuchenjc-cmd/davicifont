@@ -243,8 +243,20 @@ body.noscroll { overflow: hidden; }
   background: var(--color-bg); overflow-y: auto; overscroll-behavior: contain; align-content: start;
 }
 .workspace.expanded .ws-preview #cv { max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); }
+.sheet-hint { display: none; }
+/* 手機／平板：放大 = 圖片撐到最大；點分頁才從下方展開選項，再點一次收起 */
 @media (max-width: 900px) {
-  .workspace.expanded { padding: 0 12px 24px; gap: 14px; }
-  .workspace.expanded .ws-preview { top: 0; padding-top: 12px; }
-  .workspace.expanded .ws-preview #cv { max-height: 40vh; max-height: 40dvh; }
+  .workspace.expanded { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
+  .workspace.expanded .ws-preview { position: static; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 10px 10px 8px; background: none; box-shadow: none; }
+  .workspace.expanded .ws-preview .cv-wrap { flex: 1 1 0; min-height: 0; width: 100%; align-items: center; justify-content: center; margin: 0; }
+  .workspace.expanded .ws-preview #cv { max-height: none; max-width: none; }
+  .workspace.expanded .ws-preview .note.small { display: none; }
+  .workspace.expanded .ws-preview .actions { margin-top: 8px; }
+  .workspace.expanded .ws-preview .msg { margin: 4px 0 0; min-height: 0; }
+  .workspace.expanded .ws-panel.card { flex: 0 0 auto; max-height: 48dvh; max-height: 48vh; overflow-y: auto; margin: 0; padding: 0 12px 12px; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 14px rgba(44,58,74,.14); }
+  .workspace.expanded .tabs { top: 0; margin: 0 -12px 12px; }
+  .workspace.expanded.panel-collapsed .tabpanel { display: none; }
+  .workspace.expanded.panel-collapsed .tabs { margin-bottom: 4px; }
+  .workspace.expanded.panel-collapsed .tab[aria-selected="true"] { background: transparent; color: var(--color-text-secondary); box-shadow: none; }
+  .workspace.expanded.panel-collapsed .sheet-hint { display: block; margin: 6px 0 0; padding: 0 4px 4px; font-size: 12px; color: var(--color-text-secondary); text-align: center; }
 }
