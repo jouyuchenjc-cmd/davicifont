@@ -22,85 +22,164 @@
 
   <p class="tagline">A mirror-written font</p>
   <p class="hint">用你的鍵盤打字，看看它長什麼樣</p>
+  <p class="jump-wrap"><a class="cta jump" href="#workspace">開始做圖 <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
   <p id="warn" class="warn" hidden>有些字元（例如重音字母、中文）這套字型還沒有設計，會顯示成備用字體（思源黑體）。</p>
 
-  <div class="controls">
-    <button id="fl" type="button" class="toggle" aria-pressed="false">水平翻轉（變正常字形）</button>
-    <label class="switch" id="mrWrap">
-      <input id="mr" type="checkbox" checked>
-      <span class="track"></span>
-      從右往左
-    </label>
-    <label class="ctl">字級
-      <input id="sz" type="range" min="24" max="260" value="120">
-      <input id="szn" class="num-in" type="number" min="24" max="260" step="1" value="120" inputmode="numeric" aria-label="字級數值">
-    </label>
-    <label class="ctl">字距
-      <input id="tr" type="range" min="-200" max="300" value="0">
-      <input id="trn" class="num-in" type="number" min="-200" max="300" step="1" value="0" inputmode="numeric" aria-label="字距數值">
-    </label>
-    <label class="ctl">署名字級
-      <input id="ls" type="range" min="10" max="48" value="18">
-      <input id="lsn" class="num-in" type="number" min="10" max="48" step="1" value="18" inputmode="numeric" aria-label="署名字級數值">
-    </label>
-  </div>
-
-  <div class="chips" role="group" aria-label="範例文字">
-    <button type="button" data-t="davinci">davinci</button>
-    <button type="button" data-t="The quick brown fox jumps over the lazy dog">全字母句</button>
-    <button type="button" data-t="ABCDEFGHIJKLMNOPQRSTUVWXYZ">大寫</button>
-    <button type="button" data-t="abcdefghijklmnopqrstuvwxyz">小寫</button>
-    <button type="button" data-t="0123456789 !?&@#$%">數字與符號</button>
-  </div>
-
-  <section class="card export" aria-labelledby="ex-h">
-    <h2 id="ex-h">做成圖片</h2>
-    <p class="note">把上面打的字做成圖片，下載或分享。也可以上傳自己的照片，把字印上去。圖片只會在你的瀏覽器裡處理，不會上傳到任何地方。</p>
-
-    <div class="cv-wrap"><canvas id="cv" aria-label="圖片預覽"></canvas></div>
-    <p class="note small">在圖上拖曳，可以移動文字位置</p>
-
-    <div class="opts">
-      <div class="opt-row">
-        <span class="lbl">底圖</span>
-        <label class="toggle file-btn">上傳照片<input id="up" type="file" accept="image/*" hidden></label>
-        <button id="clr" type="button" class="toggle" hidden>移除照片</button>
+  <section class="workspace" id="workspace" aria-label="編輯與圖片預覽">
+    <div class="ws-preview">
+      <div class="cv-wrap"><canvas id="cv" aria-label="圖片預覽"></canvas></div>
+      <p class="note small">在圖上拖曳，可以移動文字位置</p>
+      <div class="actions">
+        <button id="dl" type="button" class="cta">下載圖片</button>
+        <button id="sh" type="button" class="toggle">分享</button>
       </div>
-      <div class="opt-row" id="rowRatio">
-        <span class="lbl">比例</span>
-        <div class="seg" role="group" aria-label="圖片比例">
-          <button type="button" class="toggle" data-r="1:1" aria-pressed="true">1:1</button>
-          <button type="button" class="toggle" data-r="4:5" aria-pressed="false">4:5</button>
-          <button type="button" class="toggle" data-r="9:16" aria-pressed="false">9:16</button>
+      <p id="msg" class="msg" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="ws-panel card">
+      <div class="tabs" role="tablist" aria-label="編輯項目">
+        <button type="button" role="tab" id="tab-text" class="tab" aria-selected="true" aria-controls="pane-text" data-tab="text">文字</button>
+        <button type="button" role="tab" id="tab-font" class="tab" aria-selected="false" aria-controls="pane-font" data-tab="font" tabindex="-1">字體</button>
+        <button type="button" role="tab" id="tab-image" class="tab" aria-selected="false" aria-controls="pane-image" data-tab="image" tabindex="-1">圖片</button>
+        <button type="button" role="tab" id="tab-color" class="tab" aria-selected="false" aria-controls="pane-color" data-tab="color" tabindex="-1">顏色</button>
+        <button type="button" role="tab" id="tab-layout" class="tab" aria-selected="false" aria-controls="pane-layout" data-tab="layout" tabindex="-1">排版</button>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="pane-text" aria-labelledby="tab-text">
+        <label class="field">圖上文字
+          <textarea id="ed2" rows="2" wrap="off" spellcheck="false" autocomplete="off" placeholder="type here">davinci</textarea>
+        </label>
+        <div class="chips" role="group" aria-label="範例文字">
+          <button type="button" data-t="davinci">davinci</button>
+          <button type="button" data-t="The quick brown fox jumps over the lazy dog">全字母句</button>
+          <button type="button" data-t="ABCDEFGHIJKLMNOPQRSTUVWXYZ">大寫</button>
+          <button type="button" data-t="abcdefghijklmnopqrstuvwxyz">小寫</button>
+          <button type="button" data-t="0123456789 !?&@#$%">數字與符號</button>
         </div>
       </div>
-      <div class="opt-row" id="rowBg">
-        <span class="lbl">背景色</span>
-        <div class="swatches" id="bgSw" role="group" aria-label="背景色"></div>
-        <span class="hexbox"><input id="bgHex" class="hex-in" type="text" maxlength="7" placeholder="#2C3A4A" spellcheck="false" autocomplete="off" aria-label="背景色色碼"><input id="bgPick" class="pick" type="color" aria-label="背景色選色器"></span>
-      </div>
-      <div class="opt-row">
-        <span class="lbl">字色</span>
-        <div class="swatches" id="fgSw" role="group" aria-label="字色"></div>
-        <span class="hexbox"><input id="fgHex" class="hex-in" type="text" maxlength="7" placeholder="#2C3A4A" spellcheck="false" autocomplete="off" aria-label="字色色碼"><input id="fgPick" class="pick" type="color" aria-label="字色選色器"></span>
-      </div>
-      <div class="opt-row">
-        <label class="ctl">圖上字級
-          <input id="ps" type="range" min="4" max="40" value="14">
-        </label>
-        <label class="switch">
-          <input id="cr" type="checkbox" checked>
-          <span class="track"></span>
-          加上署名
-        </label>
-      </div>
-    </div>
 
-    <div class="actions">
-      <button id="dl" type="button" class="cta">下載圖片</button>
-      <button id="sh" type="button" class="toggle">分享</button>
+      <div class="tabpanel" role="tabpanel" id="pane-font" aria-labelledby="tab-font" hidden>
+        <div class="opts">
+          <div class="opt-row">
+            <button id="fl" type="button" class="toggle" aria-pressed="false">水平翻轉（變正常字形）</button>
+            <label class="switch" id="mrWrap"><input id="mr" type="checkbox" checked><span class="track"></span>從右往左</label>
+          </div>
+          <div class="opt-row">
+            <label class="ctl">展示字級
+              <input id="sz" type="range" min="24" max="260" value="120">
+              <input id="szn" class="num-in" type="number" min="24" max="260" step="1" value="120" inputmode="numeric" aria-label="展示字級數值">
+            </label>
+          </div>
+          <div class="opt-row">
+            <label class="ctl">字距
+              <input id="tr" type="range" min="-200" max="300" value="0">
+              <input id="trn" class="num-in" type="number" min="-200" max="300" step="1" value="0" inputmode="numeric" aria-label="字距數值">
+            </label>
+          </div>
+          <div class="opt-row">
+            <label class="ctl">署名字級
+              <input id="ls" type="range" min="10" max="48" value="18">
+              <input id="lsn" class="num-in" type="number" min="10" max="48" step="1" value="18" inputmode="numeric" aria-label="署名字級數值">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="pane-image" aria-labelledby="tab-image" hidden>
+        <div class="opts">
+          <div class="opt-row">
+            <span class="lbl">底圖</span>
+            <label class="toggle file-btn">上傳照片<input id="up" type="file" accept="image/*" hidden></label>
+            <button id="clr" type="button" class="toggle" hidden>移除照片</button>
+          </div>
+          <div class="opt-row" id="rowRatio">
+            <span class="lbl">比例</span>
+            <div class="seg" role="group" aria-label="圖片比例">
+              <button type="button" class="toggle" data-r="1:1" aria-pressed="true">1:1</button>
+              <button type="button" class="toggle" data-r="4:5" aria-pressed="false">4:5</button>
+              <button type="button" class="toggle" data-r="9:16" aria-pressed="false">9:16</button>
+            </div>
+          </div>
+          <div class="opt-row">
+            <label class="ctl">圖上字級
+              <input id="ps" type="range" min="4" max="40" value="14">
+            </label>
+          </div>
+          <div class="opt-row">
+            <label class="switch"><input id="cr" type="checkbox" checked><span class="track"></span>加上署名</label>
+          </div>
+          <p class="note small left">圖片只會在你的瀏覽器裡處理，不會上傳到任何地方。</p>
+        </div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="pane-color" aria-labelledby="tab-color" hidden>
+        <div class="opts">
+          <div class="opt-row" id="rowBg">
+            <span class="lbl">背景色</span>
+            <div class="swatches" id="bgSw" role="group" aria-label="背景色"></div>
+            <span class="pwrap">
+              <button type="button" class="sw custom" id="bgCustom" aria-expanded="false" aria-controls="bgPanel" aria-label="更多背景色（色盤）" title="更多顏色"></button>
+              <div class="cpop" id="bgPanel" role="dialog" aria-label="背景色色盤" hidden>
+                <div class="sv" id="bgSV" aria-label="拖曳選擇深淺與飽和度"><i class="knob"></i></div>
+                <input class="hue" id="bgHue" type="range" min="0" max="360" value="0" aria-label="色相">
+                <div class="saved">
+                  <div class="saved-head"><span>我的顏色</span><button type="button" class="mini" id="bgSave">存目前顏色</button></div>
+                  <div class="saved-list" id="bgSaved"></div>
+                </div>
+              </div>
+            </span>
+            <input id="bgHex" class="hex-in" type="text" maxlength="7" placeholder="#2C3A4A" spellcheck="false" autocomplete="off" aria-label="背景色色碼">
+          </div>
+          <div class="opt-row" id="rowFg">
+            <span class="lbl">字色</span>
+            <div class="swatches" id="fgSw" role="group" aria-label="字色"></div>
+            <span class="pwrap">
+              <button type="button" class="sw custom" id="fgCustom" aria-expanded="false" aria-controls="fgPanel" aria-label="更多字色（色盤）" title="更多顏色"></button>
+              <div class="cpop" id="fgPanel" role="dialog" aria-label="字色色盤" hidden>
+                <div class="sv" id="fgSV" aria-label="拖曳選擇深淺與飽和度"><i class="knob"></i></div>
+                <input class="hue" id="fgHue" type="range" min="0" max="360" value="0" aria-label="色相">
+                <div class="saved">
+                  <div class="saved-head"><span>我的顏色</span><button type="button" class="mini" id="fgSave">存目前顏色</button></div>
+                  <div class="saved-list" id="fgSaved"></div>
+                </div>
+              </div>
+            </span>
+            <input id="fgHex" class="hex-in" type="text" maxlength="7" placeholder="#2C3A4A" spellcheck="false" autocomplete="off" aria-label="字色色碼">
+          </div>
+        </div>
+      </div>
+
+      <div class="tabpanel" role="tabpanel" id="pane-layout" aria-labelledby="tab-layout" hidden>
+        <div class="opts">
+          <div class="opt-row">
+            <span class="lbl">對齊</span>
+            <div class="seg" id="alignSeg" role="group" aria-label="文字對齊">
+              <button type="button" class="toggle" data-a="left" aria-pressed="false">齊左</button>
+              <button type="button" class="toggle" data-a="center" aria-pressed="true">置中</button>
+              <button type="button" class="toggle" data-a="right" aria-pressed="false">齊右</button>
+            </div>
+          </div>
+          <div class="opt-row">
+            <span class="lbl">位置</span>
+            <div class="nudge" role="group" aria-label="移動文字位置">
+              <button type="button" class="toggle n-up" data-dx="0" data-dy="-1" aria-label="往上"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button type="button" class="toggle n-left" data-dx="-1" data-dy="0" aria-label="往左"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button type="button" class="toggle n-down" data-dx="0" data-dy="1" aria-label="往下"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button type="button" class="toggle n-right" data-dx="1" data-dy="0" aria-label="往右"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+          </div>
+          <div class="opt-row">
+            <label class="ctl">旋轉
+              <input id="rot" type="range" min="-180" max="180" value="0">
+              <input id="rotn" class="num-in" type="number" min="-180" max="180" step="1" value="0" inputmode="numeric" aria-label="旋轉角度">
+            </label>
+          </div>
+          <div class="opt-row">
+            <button id="rst" type="button" class="toggle">重設位置與旋轉</button>
+          </div>
+        </div>
+      </div>
     </div>
-    <p id="msg" class="msg" role="status" aria-live="polite"></p>
   </section>
 </main>
 

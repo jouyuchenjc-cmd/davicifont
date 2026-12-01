@@ -1,8 +1,9 @@
 (function () {
   function $(id) { return document.getElementById(id); }
-  var ed = $("ed"), lb = $("lb"), sz = $("sz"), szn = $("szn"), tr = $("tr"), trn = $("trn");
+  var ed = $("ed"), ed2 = $("ed2"), lb = $("lb"), sz = $("sz"), szn = $("szn"), tr = $("tr"), trn = $("trn");
   var ls = $("ls"), lsn = $("lsn"), mr = $("mr"), fl = $("fl"), mrWrap = $("mrWrap"), warn = $("warn");
   var root = document.documentElement;
+  function clamp01(n) { return Math.max(0, Math.min(1, n)); }
 
   /* ---------- 方向狀態：翻轉 = 整行水平翻轉 + 從右往左（字形正常、順序仍左到右）---------- */
   function state() {
@@ -32,6 +33,7 @@
     meta.style.width = Math.round(Math.max(120, Math.min(w + 20 + 12 + 2, row * 0.45))) + "px";
   }
   function layoutText() { sizeAside(); fitText(ed, +sz.value); fitText(lb, +ls.value); fit(ed); fit(lb); }
+
   function hasGlyph(ch) { var c = ch.codePointAt(0); return c >= 32 && c <= 126; }
   function checkMissing() {
     var missing = false;
@@ -42,34 +44,41 @@
   }
   function apply() {
     var s = state();
-    root.style.setProperty("--size", sz.value + "px");
     root.style.setProperty("--track", (tr.value / 1000) + "em");
     if (document.activeElement !== szn) szn.value = sz.value;
     if (document.activeElement !== trn) trn.value = tr.value;
+    if (document.activeElement !== lsn) lsn.value = ls.value;
     [ed, lb].forEach(function (el) { el.classList.toggle("flip", s.flipped); el.classList.toggle("mirror", s.rtl); });
     fl.textContent = s.flipped ? "翻回鏡像字形" : "水平翻轉（變正常字形）";
     mr.disabled = s.flipped;
     mrWrap.classList.toggle("disabled", s.flipped);
-    if (document.activeElement !== lsn) lsn.value = ls.value;
     layoutText(); draw();
   }
-
   fl.addEventListener("click", function () {
     fl.setAttribute("aria-pressed", fl.getAttribute("aria-pressed") === "true" ? "false" : "true");
     apply();
   });
   [sz, tr, mr, ls].forEach(function (el) { el.addEventListener("input", apply); });
-  function bindNumber(num, range) {
+  function bindNumber(num, range, cb) {
+    cb = cb || apply;
     num.addEventListener("input", function () {
       if (num.value === "" || num.value === "-") return;
       var v = Math.max(+range.min, Math.min(+range.max, parseInt(num.value, 10)));
-      if (!isNaN(v)) { range.value = v; apply(); }
+      if (!isNaN(v)) { range.value = v; cb(); }
     });
     num.addEventListener("blur", function () { num.value = range.value; });
     num.addEventListener("keydown", function (e) { if (e.key === "Enter") num.blur(); });
   }
   bindNumber(szn, sz); bindNumber(trn, tr); bindNumber(lsn, ls);
-  ed.addEventListener("input", function () { checkMissing(); layoutText(); draw(); });
+
+  // 頂部大字與右側「圖上文字」雙向同步，改哪邊都即時更新預覽
+  function setText(v, source) {
+    if (source !== ed) ed.value = v;
+    if (source !== ed2) ed2.value = v;
+    checkMissing(); layoutText(); draw();
+  }
+  ed.addEventListener("input", function () { setText(ed.value, ed); });
+  ed2.addEventListener("input", function () { setText(ed2.value, ed2); });
   lb.addEventListener("input", function () {
     if (/[\r\n]/.test(lb.value)) lb.value = lb.value.replace(/[\r\n]+/g, " ");   // 署名固定單行
     checkMissing(); layoutText();
@@ -77,59 +86,132 @@
   lb.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
   window.addEventListener("resize", layoutText);
   document.querySelectorAll(".chips button").forEach(function (b) {
-    b.addEventListener("click", function () { ed.value = b.dataset.t; checkMissing(); layoutText(); draw(); ed.focus(); });
+    b.addEventListener("click", function () { setText(b.dataset.t); ed2.focus(); });
   });
 
   /* ---------- 做成圖片 ---------- */
   var cv = $("cv"), ctx = cv.getContext("2d"), msg = $("msg");
-  var BG = [["#EDE8DF", "米色"], ["#F5F2EC", "淺米"], ["#548EB8", "鋼藍"], ["#2C3A4A", "深藍灰"], ["#D9D3C7", "灰米"]];
-  var FG = [["#2C3A4A", "深藍灰"], ["#F5F2EC", "淺米"], ["#C66240", "磚橘"]];
+  var PAL = {
+    bg: [["#EDE8DF", "米色"], ["#F5F2EC", "淺米"], ["#548EB8", "鋼藍"], ["#2C3A4A", "深藍灰"], ["#D9D3C7", "灰米"]],
+    fg: [["#2C3A4A", "深藍灰"], ["#F5F2EC", "淺米"], ["#C66240", "磚橘"]]
+  };
   var RATIO = { "1:1": [1080, 1080], "4:5": [1080, 1350], "9:16": [1080, 1920] };
-  var st = { img: null, imgUrl: null, ratio: "1:1", bg: BG[0][0], fg: FG[0][0], pct: 14, x: .5, y: .5, credit: true };
+  var ANCHOR_X = { left: 0.06, center: 0.5, right: 0.94 };
+  var st = { img: null, imgUrl: null, ratio: "1:1", bg: "#EDE8DF", fg: "#2C3A4A", pct: 14, x: .5, y: .5, angle: 0, align: "center", credit: true };
 
-  function swatches(host, list, key) {
-    list.forEach(function (c, i) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "sw"; b.style.background = c[0]; b.setAttribute("aria-label", c[1]);
-      b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
-      b.addEventListener("click", function () {
-        st[key] = c[0];
-        host.querySelectorAll(".sw").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
-        b.setAttribute("aria-pressed", "true"); draw();
-      });
-      host.appendChild(b);
-    });
-  }
-  swatches($("bgSw"), BG, "bg"); swatches($("fgSw"), FG, "fg");
-
-  // 色碼輸入：#RGB 或 #RRGGBB（有沒有 # 都可以），也可以用選色器
+  /* ---- 顏色：少量常用色 + 彈出色盤（拖曳選色）+ 我的顏色（存在瀏覽器）+ 色碼 ---- */
   function normHex(v) {
     v = v.trim().replace(/^#/, "");
     if (/^[0-9a-fA-F]{3}$/.test(v)) v = v.replace(/./g, "$&$&");
     return /^[0-9a-fA-F]{6}$/.test(v) ? "#" + v.toUpperCase() : null;
   }
-  function bindColor(key, host, hexEl, pickEl) {
-    function setColor(hex) {
-      st[key] = hex; hexEl.value = hex; pickEl.value = hex.toLowerCase();
-      var hit = false;
-      host.querySelectorAll(".sw").forEach(function (s, i) {
-        var list = key === "bg" ? BG : FG, on = list[i][0].toUpperCase() === hex;
-        s.setAttribute("aria-pressed", on ? "true" : "false"); if (on) hit = true;
-      });
-      draw();
+  function hexToRgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); }); }
+  function rgbToHex(r, g, b) { return "#" + [r, g, b].map(function (x) { return ("0" + Math.round(x).toString(16)).slice(-2); }).join("").toUpperCase(); }
+  function rgbToHsv(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
+    if (d) { if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+    return [h, mx ? d / mx : 0, mx];
+  }
+  function hsvToRgb(h, s, v) {
+    var c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c, r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+    return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
+  }
+
+  var SAVED_KEY = "davinci.savedColors", SAVED_MAX = 12, renderers = [], openPop = null;
+  function loadSaved() {
+    try { var a = JSON.parse(localStorage.getItem(SAVED_KEY)); return Array.isArray(a) ? a.filter(function (x) { return normHex(String(x)); }) : []; }
+    catch (e) { return []; }
+  }
+  var saved = loadSaved();
+  function storeSaved() { try { localStorage.setItem(SAVED_KEY, JSON.stringify(saved)); } catch (e) {} renderers.forEach(function (fn) { fn(); }); }
+
+  function placePop(panel) {      // 彈窗以按鈕為中心，但不超出螢幕
+    panel.style.transform = "translateX(-50%)";
+    var r = panel.getBoundingClientRect(), m = 8, dx = 0, vw = document.documentElement.clientWidth;   // 不用 innerWidth：彈窗超出時它會被撐大
+    if (r.left < m) dx = m - r.left; else if (r.right > vw - m) dx = vw - m - r.right;
+    if (dx) panel.style.transform = "translateX(calc(-50% + " + dx + "px))";
+  }
+  function closePop() { if (openPop) { openPop.panel.hidden = true; openPop.btn.setAttribute("aria-expanded", "false"); openPop = null; } }
+  document.addEventListener("pointerdown", function (e) { if (openPop && !openPop.wrap.contains(e.target)) closePop(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && openPop) { var b = openPop.btn; closePop(); b.focus(); } });
+
+  function colorControl(key, p) {
+    var host = $(p + "Sw"), btn = $(p + "Custom"), hexEl = $(p + "Hex"), panel = $(p + "Panel"), wrap = btn.parentElement;
+    var sv = $(p + "SV"), knob = sv.firstElementChild, hue = $(p + "Hue"), savedEl = $(p + "Saved"), saveBtn = $(p + "Save");
+    var hsv = rgbToHsv.apply(null, hexToRgb(st[key]));
+
+    PAL[key].forEach(function (c) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "sw"; b.style.background = c[0]; b.dataset.hex = c[0];
+      b.setAttribute("aria-label", c[1]); b.title = c[1];
+      b.addEventListener("click", function () { setHex(c[0]); });
+      host.appendChild(b);
+    });
+    function paint() {
+      var hex = st[key];
+      if (document.activeElement !== hexEl) hexEl.value = hex;
+      host.querySelectorAll(".sw").forEach(function (s) { s.setAttribute("aria-pressed", s.dataset.hex === hex ? "true" : "false"); });
+      sv.style.background = "linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(" + hsv[0] + ",100%,50%))";
+      knob.style.left = hsv[1] * 100 + "%"; knob.style.top = (1 - hsv[2]) * 100 + "%"; knob.style.background = hex;
+      hue.value = Math.round(hsv[0]); btn.style.setProperty("--cur", hex);
     }
+    function setHex(hex) {
+      st[key] = hex;
+      var h = rgbToHsv.apply(null, hexToRgb(hex));
+      hsv = (h[1] > 0 && h[2] > 0) ? h : [hsv[0], h[1], h[2]];   // 黑/白/灰時保留原本色相，避免跳動
+      paint(); draw();
+    }
+    function fromHsv() { var rgb = hsvToRgb(hsv[0], hsv[1], hsv[2]); st[key] = rgbToHex(rgb[0], rgb[1], rgb[2]); paint(); draw(); }
+
+    var dragging = false;
+    function svMove(e) {
+      var r = sv.getBoundingClientRect();
+      hsv[1] = clamp01((e.clientX - r.left) / r.width); hsv[2] = 1 - clamp01((e.clientY - r.top) / r.height); fromHsv();
+    }
+    sv.addEventListener("pointerdown", function (e) { dragging = true; sv.setPointerCapture(e.pointerId); svMove(e); });
+    sv.addEventListener("pointermove", function (e) { if (dragging) svMove(e); });
+    ["pointerup", "pointercancel"].forEach(function (ev) { sv.addEventListener(ev, function () { dragging = false; }); });
+    hue.addEventListener("input", function () { hsv[0] = +hue.value; fromHsv(); });
+
     hexEl.addEventListener("input", function () {
       var n = normHex(hexEl.value);
       hexEl.classList.toggle("bad", !n && hexEl.value.trim() !== "");
-      if (n) { st[key] = n; pickEl.value = n.toLowerCase(); host.querySelectorAll(".sw").forEach(function (s, i) { var list = key === "bg" ? BG : FG; s.setAttribute("aria-pressed", list[i][0].toUpperCase() === n ? "true" : "false"); }); draw(); }
+      if (n) setHex(n);
     });
-    hexEl.addEventListener("blur", function () { hexEl.value = st[key].toUpperCase(); hexEl.classList.remove("bad"); });
-    pickEl.addEventListener("input", function () { setColor(pickEl.value.toUpperCase()); });
-    host.addEventListener("click", function () { hexEl.value = st[key].toUpperCase(); pickEl.value = st[key].toLowerCase(); hexEl.classList.remove("bad"); });
-    hexEl.value = st[key].toUpperCase(); pickEl.value = st[key].toLowerCase();
+    hexEl.addEventListener("blur", function () { hexEl.value = st[key]; hexEl.classList.remove("bad"); });
+
+    btn.addEventListener("click", function () {
+      if (openPop && openPop.panel === panel) { closePop(); return; }
+      closePop(); panel.hidden = false; btn.setAttribute("aria-expanded", "true");
+      openPop = { panel: panel, btn: btn, wrap: wrap }; placePop(panel);
+    });
+
+    function renderSaved() {
+      savedEl.textContent = "";
+      if (!saved.length) { var e = document.createElement("span"); e.className = "empty"; e.textContent = "還沒有儲存的顏色"; savedEl.appendChild(e); return; }
+      saved.forEach(function (hex) {
+        var chip = document.createElement("span"); chip.className = "chip";
+        var b = document.createElement("button"); b.type = "button"; b.className = "sw"; b.style.background = hex;
+        b.setAttribute("aria-label", "使用 " + hex); b.title = hex;
+        b.addEventListener("click", function () { setHex(hex); });
+        var x = document.createElement("button"); x.type = "button"; x.className = "x"; x.textContent = "×";
+        x.setAttribute("aria-label", "刪除 " + hex);
+        x.addEventListener("click", function () { saved = saved.filter(function (h) { return h !== hex; }); storeSaved(); });
+        chip.appendChild(b); chip.appendChild(x); savedEl.appendChild(chip);
+      });
+    }
+    saveBtn.addEventListener("click", function () {
+      var hex = st[key];
+      saved = saved.filter(function (h) { return h !== hex; }); saved.push(hex);
+      if (saved.length > SAVED_MAX) saved = saved.slice(saved.length - SAVED_MAX);
+      storeSaved();
+    });
+    renderers.push(renderSaved); renderSaved(); paint();
   }
-  bindColor("bg", $("bgSw"), $("bgHex"), $("bgPick"));
-  bindColor("fg", $("fgSw"), $("fgHex"), $("fgPick"));
+  colorControl("bg", "bg"); colorControl("fg", "fg");
 
   document.querySelectorAll("[data-r]").forEach(function (b) {
     b.addEventListener("click", function () {
@@ -140,6 +222,28 @@
   });
   $("ps").addEventListener("input", function (e) { st.pct = +e.target.value; draw(); });
   $("cr").addEventListener("change", function (e) { st.credit = e.target.checked; draw(); });
+
+  /* ---- 對齊／位置／旋轉 ---- */
+  function setAlignUI() {
+    document.querySelectorAll("[data-a]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.a === st.align ? "true" : "false"); });
+  }
+  document.querySelectorAll("[data-a]").forEach(function (b) {
+    b.addEventListener("click", function () { st.align = b.dataset.a; st.x = ANCHOR_X[st.align]; setAlignUI(); draw(); });
+  });
+  document.querySelectorAll(".nudge [data-dx]").forEach(function (b) {
+    var t = null, iv = null;
+    function step() { st.x = clamp01(st.x + (+b.dataset.dx) * .01); st.y = clamp01(st.y + (+b.dataset.dy) * .01); draw(); }
+    function stop() { clearTimeout(t); clearInterval(iv); }
+    b.addEventListener("pointerdown", function (e) { e.preventDefault(); step(); t = setTimeout(function () { iv = setInterval(step, 60); }, 350); });   // 按住連續移動
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
+    b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); step(); } });
+  });
+  var rot = $("rot"), rotn = $("rotn");
+  function onRot() { st.angle = +rot.value; if (document.activeElement !== rotn) rotn.value = rot.value; draw(); }
+  rot.addEventListener("input", onRot); bindNumber(rotn, rot, onRot);
+  $("rst").addEventListener("click", function () {
+    st.x = ANCHOR_X[st.align]; st.y = .5; st.angle = 0; rot.value = 0; rotn.value = 0; draw();
+  });
 
   function setImage(img, url) {
     if (st.imgUrl) URL.revokeObjectURL(st.imgUrl);
@@ -179,11 +283,17 @@
       if (a.length) w -= track; widths.push(w); if (w > maxW) maxW = w;
     });
     var k = maxW > W * .9 ? W * .9 / maxW : 1;     // 太寬就整體縮小，不會被切掉
+
+    // 對齊：st.x 是文字區塊的「錨點」（齊左=左邊緣、置中=中心、齊右=右邊緣）；旋轉以區塊中心為軸
+    var blockW = maxW * k, ax = st.x * W;
+    var cx = st.align === "left" ? ax + blockW / 2 : st.align === "right" ? ax - blockW / 2 : ax;
+    var eff = s.flipped ? (st.align === "left" ? "right" : st.align === "right" ? "left" : "center") : st.align;   // 翻轉後左右對調
     ctx.save();
-    ctx.translate(st.x * W, st.y * H); ctx.scale(s.flipped ? -k : k, k);
+    ctx.translate(cx, st.y * H); ctx.rotate(st.angle * Math.PI / 180); ctx.scale(s.flipped ? -k : k, k);
     var top = -(seqs.length * lineH) / 2;
     seqs.forEach(function (a, i) {
-      var x = -widths[i] / 2, y = top + i * lineH + lineH / 2 + base * .33;
+      var x = eff === "left" ? -maxW / 2 : eff === "right" ? maxW / 2 - widths[i] : -widths[i] / 2;
+      var y = top + i * lineH + lineH / 2 + base * .33;
       a.forEach(function (ch) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + track; });
     });
     ctx.restore();
@@ -199,9 +309,7 @@
   var drag = false;
   function move(e) {
     var r = cv.getBoundingClientRect();
-    st.x = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-    st.y = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-    draw();
+    st.x = clamp01((e.clientX - r.left) / r.width); st.y = clamp01((e.clientY - r.top) / r.height); draw();
   }
   cv.addEventListener("pointerdown", function (e) { drag = true; cv.setPointerCapture(e.pointerId); move(e); });
   cv.addEventListener("pointermove", function (e) { if (drag) move(e); });
@@ -230,6 +338,32 @@
       } else { say("這個瀏覽器不支援分享，請先下載圖片。"); }
     }, "image/png");
   });
+
+  /* ---------- 分頁 ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
+  function showTab(tab, focus) {
+    closePop();
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute("aria-selected", on ? "true" : "false"); t.tabIndex = on ? 0 : -1;
+      $("pane-" + t.dataset.tab).hidden = !on;
+    });
+    if (focus) tab.focus();
+    tab.scrollIntoView({ block: "nearest", inline: "center" });
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { showTab(t); });
+    t.addEventListener("keydown", function (e) {
+      var n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : null;
+      if (n === null) return;
+      e.preventDefault(); showTab(tabs[(n + tabs.length) % tabs.length], true);
+    });
+  });
+  // 手機上分頁列要貼在固定預覽的正下方：把預覽高度寫進 CSS 變數
+  var pv = document.querySelector(".ws-preview");
+  function syncPv() { root.style.setProperty("--pvh", pv.offsetHeight + "px"); }
+  if (window.ResizeObserver) new ResizeObserver(syncPv).observe(pv); else window.addEventListener("resize", syncPv);
+  syncPv();
 
   /* ---------- 初始化 ---------- */
   var vw = window.innerWidth;
