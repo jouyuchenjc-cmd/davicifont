@@ -1,6 +1,6 @@
 (function () {
   function $(id) { return document.getElementById(id); }
-  var ed = $("ed"), ed2 = $("ed2"), lb = $("lb"), sz = $("sz"), szn = $("szn"), tr = $("tr"), trn = $("trn");
+  var ed = $("ed"), ed2 = $("ed2"), lb = $("lb"), sz = $("sz"), ps = $("ps"), psn = $("psn"), tr = $("tr"), trn = $("trn");
   var ls = $("ls"), lsn = $("lsn"), mr = $("mr"), fl = $("fl"), mrWrap = $("mrWrap"), warn = $("warn");
   var root = document.documentElement;
   function clamp01(n) { return Math.max(0, Math.min(1, n)); }
@@ -32,7 +32,10 @@
     var row = meta.parentElement.clientWidth;
     meta.style.width = Math.round(Math.max(120, Math.min(w + 20 + 12 + 2, row * 0.45))) + "px";
   }
-  function layoutText() { sizeAside(); fitText(ed, +sz.value); fitText(lb, +ls.value); fit(ed); fit(lb); }
+  var HERO_CAP = 150;
+  // 字級（%）= 「剛好放得下的最大字級」的百分比，同時控制上方大字與圖片；所以任何字數滑桿都有反應
+  function fitHero() { fitText(ed, HERO_CAP); ed.style.fontSize = (parseFloat(ed.style.fontSize) * st.pct / 100) + "px"; }
+  function layoutText() { sizeAside(); fitHero(); fitText(lb, +ls.value); fit(ed); fit(lb); }
 
   function hasGlyph(ch) { var c = ch.codePointAt(0); return c >= 32 && c <= 126; }
   function checkMissing() {
@@ -45,7 +48,6 @@
   function apply() {
     var s = state();
     root.style.setProperty("--track", (tr.value / 1000) + "em");
-    if (document.activeElement !== szn) szn.value = sz.value;
     if (document.activeElement !== trn) trn.value = tr.value;
     if (document.activeElement !== lsn) lsn.value = ls.value;
     [ed, lb].forEach(function (el) { el.classList.toggle("flip", s.flipped); el.classList.toggle("mirror", s.rtl); });
@@ -58,7 +60,7 @@
     fl.setAttribute("aria-pressed", fl.getAttribute("aria-pressed") === "true" ? "false" : "true");
     apply();
   });
-  [sz, tr, mr, ls].forEach(function (el) { el.addEventListener("input", apply); });
+  [tr, mr, ls].forEach(function (el) { el.addEventListener("input", apply); });
   function bindNumber(num, range, cb) {
     cb = cb || apply;
     num.addEventListener("input", function () {
@@ -69,7 +71,7 @@
     num.addEventListener("blur", function () { num.value = range.value; });
     num.addEventListener("keydown", function (e) { if (e.key === "Enter") num.blur(); });
   }
-  bindNumber(szn, sz); bindNumber(trn, tr); bindNumber(lsn, ls);
+  bindNumber(trn, tr); bindNumber(lsn, ls);
 
   // 頂部大字與右側「圖上文字」雙向同步，改哪邊都即時更新預覽
   function setText(v, source) {
@@ -96,8 +98,8 @@
     fg: [["#2C3A4A", "深藍灰"], ["#F5F2EC", "淺米"], ["#C66240", "磚橘"]]
   };
   var RATIO = { "1:1": [1080, 1080], "4:5": [1080, 1350], "9:16": [1080, 1920] };
-  var ANCHOR_X = { left: 0.06, center: 0.5, right: 0.94 };
-  var st = { img: null, imgUrl: null, ratio: "1:1", bg: "#EDE8DF", fg: "#2C3A4A", pct: 14, x: .5, y: .5, angle: 0, align: "center", credit: true };
+  var ALIGN_FX = { left: 0, center: 0.5, right: 1 };
+  var st = { img: null, imgUrl: null, ratio: "1:1", bg: "#EDE8DF", fg: "#2C3A4A", pct: 80, fx: .5, fy: .5, box: null, angle: 0, align: "center", credit: true };
 
   /* ---- 顏色：少量常用色 + 彈出色盤（拖曳選色）+ 我的顏色（存在瀏覽器）+ 色碼 ---- */
   function normHex(v) {
@@ -220,30 +222,52 @@
       draw();
     });
   });
-  $("ps").addEventListener("input", function (e) { st.pct = +e.target.value; draw(); });
+  function onPs() { st.pct = +ps.value; if (document.activeElement !== psn) psn.value = ps.value; layoutText(); draw(); }
+  ps.addEventListener("input", onPs); bindNumber(psn, ps, onPs);
   $("cr").addEventListener("change", function (e) { st.credit = e.target.checked; draw(); });
 
-  /* ---- 對齊／位置／旋轉 ---- */
+  /* ---- 對齊／位置／旋轉（位置以「旋轉後的實際外框」計算，旋轉後也能貼到任一邊）---- */
   function setAlignUI() {
     document.querySelectorAll("[data-a]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.a === st.align ? "true" : "false"); });
   }
   document.querySelectorAll("[data-a]").forEach(function (b) {
-    b.addEventListener("click", function () { st.align = b.dataset.a; st.x = ANCHOR_X[st.align]; setAlignUI(); draw(); });
+    b.addEventListener("click", function () { st.align = b.dataset.a; st.fx = ALIGN_FX[st.align]; setAlignUI(); draw(); });
   });
+  function moveBy(dx, dy) {      // 單位：畫面寬度的 1%
+    var b = st.box; if (!b) return;
+    if (b.hiX > b.loX) st.fx = clamp01(st.fx + dx * .01 * cv.width / (b.hiX - b.loX));
+    if (b.hiY > b.loY) st.fy = clamp01(st.fy + dy * .01 * cv.width / (b.hiY - b.loY));
+    draw();
+  }
   document.querySelectorAll(".nudge [data-dx]").forEach(function (b) {
     var t = null, iv = null;
-    function step() { st.x = clamp01(st.x + (+b.dataset.dx) * .01); st.y = clamp01(st.y + (+b.dataset.dy) * .01); draw(); }
+    function step() { moveBy(+b.dataset.dx, +b.dataset.dy); }
     function stop() { clearTimeout(t); clearInterval(iv); }
     b.addEventListener("pointerdown", function (e) { e.preventDefault(); step(); t = setTimeout(function () { iv = setInterval(step, 60); }, 350); });   // 按住連續移動
     ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
     b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); step(); } });
   });
-  var rot = $("rot"), rotn = $("rotn");
-  function onRot() { st.angle = +rot.value; if (document.activeElement !== rotn) rotn.value = rot.value; draw(); }
-  rot.addEventListener("input", onRot); bindNumber(rotn, rot, onRot);
-  $("rst").addEventListener("click", function () {
-    st.x = ANCHOR_X[st.align]; st.y = .5; st.angle = 0; rot.value = 0; rotn.value = 0; draw();
-  });
+  var rot = $("rot"), rot2 = $("rot2"), rotn = $("rotn");
+  function setAngle(v, src) {
+    st.angle = +v;
+    if (src !== rot) rot.value = v; if (src !== rot2) rot2.value = v;
+    if (document.activeElement !== rotn) rotn.value = v;
+    draw();
+  }
+  rot.addEventListener("input", function () { setAngle(rot.value, rot); });
+  rot2.addEventListener("input", function () { setAngle(rot2.value, rot2); });
+  bindNumber(rotn, rot, function () { setAngle(rot.value, rotn); });
+  $("rst").addEventListener("click", function () { st.fx = ALIGN_FX[st.align]; st.fy = .5; setAngle(0); });
+
+  /* ---- 放大編輯 ---- */
+  var xp = $("xp"), pvEl = document.querySelector(".ws-preview");
+  function setExpanded(on) {
+    closePop();
+    pvEl.classList.toggle("expanded", on); document.body.classList.toggle("noscroll", on);
+    xp.textContent = on ? "縮小" : "放大編輯";
+  }
+  xp.addEventListener("click", function () { setExpanded(!pvEl.classList.contains("expanded")); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && pvEl.classList.contains("expanded") && !openPop) setExpanded(false); });
 
   function setImage(img, url) {
     if (st.imgUrl) URL.revokeObjectURL(st.imgUrl);
@@ -273,10 +297,15 @@
     cv.width = W; cv.height = H;
     if (st.img) ctx.drawImage(st.img, 0, 0, W, H); else { ctx.fillStyle = st.bg; ctx.fillRect(0, 0, W, H); }
 
-    var s = state(), base = st.pct / 100 * W;
+    var s = state(), base = 100;
     var seqs = ed.value.split("\n").map(function (l) { var a = Array.from(l); return s.rtl ? a.reverse() : a; });
-    ctx.font = base + 'px "Davinci Font", "Noto Sans TC", sans-serif';
     ctx.textBaseline = "alphabetic"; ctx.textAlign = "left"; ctx.fillStyle = st.fg;
+    // 先用 100px 量出「剛好放得下」的字級，字級滑桿 = 它的百分比
+    ctx.font = '100px "Davinci Font", "Noto Sans TC", sans-serif';
+    var w100 = 1, tk100 = tr.value / 1000 * 100;
+    seqs.forEach(function (a) { var w = 0; a.forEach(function (ch) { w += ctx.measureText(ch).width + tk100; }); if (a.length) w -= tk100; if (w > w100) w100 = w; });
+    base = Math.min(W * .9 / w100 * 100, W * .35) * st.pct / 100;
+    ctx.font = base + 'px "Davinci Font", "Noto Sans TC", sans-serif';
     var track = tr.value / 1000 * base, lineH = base * 1.25, widths = [], maxW = 0;
     seqs.forEach(function (a) {
       var w = 0; a.forEach(function (ch) { w += ctx.measureText(ch).width + track; });
@@ -284,13 +313,18 @@
     });
     var k = maxW > W * .9 ? W * .9 / maxW : 1;     // 太寬就整體縮小，不會被切掉
 
-    // 對齊：st.x 是文字區塊的「錨點」（齊左=左邊緣、置中=中心、齊右=右邊緣）；旋轉以區塊中心為軸
-    var blockW = maxW * k, ax = st.x * W;
-    var cx = st.align === "left" ? ax + blockW / 2 : st.align === "right" ? ax - blockW / 2 : ax;
+    // 區塊外框（含旋轉）決定可移動範圍：fx/fy = 0 貼邊、1 貼對邊，旋轉後的字也能貼到任一邊
+    var n = seqs.length, wBlk = maxW * k, hBlk = ((n - 1) * lineH + base * .85) * k, th = st.angle * Math.PI / 180;
+    var bw = Math.abs(wBlk * Math.cos(th)) + Math.abs(hBlk * Math.sin(th));
+    var bh = Math.abs(wBlk * Math.sin(th)) + Math.abs(hBlk * Math.cos(th));
+    var mg = W * .04;
+    var loX = mg + bw / 2, hiX = W - mg - bw / 2, loY = mg + bh / 2, hiY = H - mg - bh / 2;
+    var cx = hiX > loX ? loX + st.fx * (hiX - loX) : W / 2, cy = hiY > loY ? loY + st.fy * (hiY - loY) : H / 2;
+    st.box = { loX: loX, hiX: hiX, loY: loY, hiY: hiY };
     var eff = s.flipped ? (st.align === "left" ? "right" : st.align === "right" ? "left" : "center") : st.align;   // 翻轉後左右對調
     ctx.save();
-    ctx.translate(cx, st.y * H); ctx.rotate(st.angle * Math.PI / 180); ctx.scale(s.flipped ? -k : k, k);
-    var top = -(seqs.length * lineH) / 2;
+    ctx.translate(cx, cy); ctx.rotate(th); ctx.scale(s.flipped ? -k : k, k);
+    var top = -(n * lineH) / 2;
     seqs.forEach(function (a, i) {
       var x = eff === "left" ? -maxW / 2 : eff === "right" ? maxW / 2 - widths[i] : -widths[i] / 2;
       var y = top + i * lineH + lineH / 2 + base * .33;
@@ -309,7 +343,11 @@
   var drag = false;
   function move(e) {
     var r = cv.getBoundingClientRect();
-    st.x = clamp01((e.clientX - r.left) / r.width); st.y = clamp01((e.clientY - r.top) / r.height); draw();
+    var b = st.box; if (!b) return;
+    var px = (e.clientX - r.left) / r.width * cv.width, py = (e.clientY - r.top) / r.height * cv.height;   // 滑鼠位置 = 文字區塊中心
+    st.fx = b.hiX > b.loX ? clamp01((px - b.loX) / (b.hiX - b.loX)) : .5;
+    st.fy = b.hiY > b.loY ? clamp01((py - b.loY) / (b.hiY - b.loY)) : .5;
+    draw();
   }
   cv.addEventListener("pointerdown", function (e) { drag = true; cv.setPointerCapture(e.pointerId); move(e); });
   cv.addEventListener("pointermove", function (e) { if (drag) move(e); });
@@ -367,9 +405,8 @@
 
   /* ---------- 初始化 ---------- */
   var vw = window.innerWidth;
-  sz.max = vw < 760 ? 140 : 260;
   ls.value = vw < 760 ? 17 : 18;
-  sz.value = vw < 760 ? Math.max(44, Math.round(vw / 6.5)) : Math.min(150, Math.round(vw / 8));
+  // 上方大字的字級由「字級」百分比決定（見 fitHero）
   apply(); checkMissing();
   if (document.fonts && document.fonts.load) {
     document.fonts.load('100px "Davinci Font"').then(function () { layoutText(); draw(); });
