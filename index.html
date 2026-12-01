@@ -11,11 +11,11 @@
 <main>
   <section class="specimen-row" aria-label="字型展示">
     <div class="stage">
-      <textarea id="ed" class="word mirror" rows="1" spellcheck="false" autocomplete="off"
+      <textarea id="ed" class="word mirror" rows="1" wrap="off" spellcheck="false" autocomplete="off"
         placeholder="type here" aria-label="輸入文字">davinci</textarea>
     </div>
     <aside class="meta">
-      <textarea id="lb" class="label mirror" rows="1" spellcheck="false" autocomplete="off"
+      <textarea id="lb" class="label mirror" rows="1" wrap="off" spellcheck="false" autocomplete="off"
         aria-label="署名文字（可編輯）">Triple.Cell_illustration</textarea>
     </aside>
   </section>
@@ -38,6 +38,10 @@
     <label class="ctl">字距
       <input id="tr" type="range" min="-200" max="300" value="0">
       <input id="trn" class="num-in" type="number" min="-200" max="300" step="1" value="0" inputmode="numeric" aria-label="字距數值">
+    </label>
+    <label class="ctl">署名字級
+      <input id="ls" type="range" min="10" max="48" value="18">
+      <input id="lsn" class="num-in" type="number" min="10" max="48" step="1" value="18" inputmode="numeric" aria-label="署名字級數值">
     </label>
   </div>
 

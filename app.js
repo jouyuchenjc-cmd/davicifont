@@ -1,7 +1,7 @@
 (function () {
   function $(id) { return document.getElementById(id); }
   var ed = $("ed"), lb = $("lb"), sz = $("sz"), szn = $("szn"), tr = $("tr"), trn = $("trn");
-  var mr = $("mr"), fl = $("fl"), mrWrap = $("mrWrap"), warn = $("warn");
+  var ls = $("ls"), lsn = $("lsn"), mr = $("mr"), fl = $("fl"), mrWrap = $("mrWrap"), warn = $("warn");
   var root = document.documentElement;
 
   /* ---------- 方向狀態：翻轉 = 整行水平翻轉 + 從右往左（字形正常、順序仍左到右）---------- */
@@ -10,6 +10,28 @@
     return { flipped: flipped, rtl: flipped || mr.checked };
   }
   function fit(el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
+  // 永遠單行：先用設定的字級，若超出寬度就等比縮小到剛好放得下
+  function fitText(el, size) {
+    el.style.fontSize = size + "px";
+    for (var i = 0; i < 3; i++) {
+      var cs = getComputedStyle(el), pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      var content = el.scrollWidth - pad, avail = el.clientWidth - pad;
+      if (avail <= 0 || content <= avail + 0.5) break;
+      size = Math.max(8, size * avail / content * 0.99);
+      el.style.fontSize = size + "px";
+    }
+  }
+  // 右側署名欄的寬度跟著署名長度走（最多佔整列 45%）；手機直排時則是整列寬
+  var meas = document.createElement("canvas").getContext("2d"), narrow = window.matchMedia("(max-width: 760px)");
+  function sizeAside() {
+    var meta = document.querySelector(".meta");
+    if (narrow.matches) { meta.style.width = ""; return; }
+    meas.font = (+ls.value) + 'px "Davinci Font", sans-serif';
+    var w = 0; Array.from(lb.value || " ").forEach(function (ch) { w += meas.measureText(ch).width; });
+    var row = meta.parentElement.clientWidth;
+    meta.style.width = Math.round(Math.max(120, Math.min(w + 20 + 12 + 2, row * 0.45))) + "px";
+  }
+  function layoutText() { sizeAside(); fitText(ed, +sz.value); fitText(lb, +ls.value); fit(ed); fit(lb); }
   function hasGlyph(ch) { var c = ch.codePointAt(0); return c >= 32 && c <= 126; }
   function checkMissing() {
     var missing = false;
@@ -28,14 +50,15 @@
     fl.textContent = s.flipped ? "翻回鏡像字形" : "水平翻轉（變正常字形）";
     mr.disabled = s.flipped;
     mrWrap.classList.toggle("disabled", s.flipped);
-    fit(ed); fit(lb); draw();
+    if (document.activeElement !== lsn) lsn.value = ls.value;
+    layoutText(); draw();
   }
 
   fl.addEventListener("click", function () {
     fl.setAttribute("aria-pressed", fl.getAttribute("aria-pressed") === "true" ? "false" : "true");
     apply();
   });
-  [sz, tr, mr].forEach(function (el) { el.addEventListener("input", apply); });
+  [sz, tr, mr, ls].forEach(function (el) { el.addEventListener("input", apply); });
   function bindNumber(num, range) {
     num.addEventListener("input", function () {
       if (num.value === "" || num.value === "-") return;
@@ -45,12 +68,16 @@
     num.addEventListener("blur", function () { num.value = range.value; });
     num.addEventListener("keydown", function (e) { if (e.key === "Enter") num.blur(); });
   }
-  bindNumber(szn, sz); bindNumber(trn, tr);
-  ed.addEventListener("input", function () { checkMissing(); fit(ed); draw(); });
-  lb.addEventListener("input", function () { checkMissing(); fit(lb); });
-  window.addEventListener("resize", function () { fit(ed); fit(lb); });
+  bindNumber(szn, sz); bindNumber(trn, tr); bindNumber(lsn, ls);
+  ed.addEventListener("input", function () { checkMissing(); layoutText(); draw(); });
+  lb.addEventListener("input", function () {
+    if (/[\r\n]/.test(lb.value)) lb.value = lb.value.replace(/[\r\n]+/g, " ");   // 署名固定單行
+    checkMissing(); layoutText();
+  });
+  lb.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
+  window.addEventListener("resize", layoutText);
   document.querySelectorAll(".chips button").forEach(function (b) {
-    b.addEventListener("click", function () { ed.value = b.dataset.t; checkMissing(); fit(ed); draw(); ed.focus(); });
+    b.addEventListener("click", function () { ed.value = b.dataset.t; checkMissing(); layoutText(); draw(); ed.focus(); });
   });
 
   /* ---------- 做成圖片 ---------- */
@@ -207,12 +234,13 @@
   /* ---------- 初始化 ---------- */
   var vw = window.innerWidth;
   sz.max = vw < 760 ? 140 : 260;
+  ls.value = vw < 760 ? 17 : 18;
   sz.value = vw < 760 ? Math.max(44, Math.round(vw / 6.5)) : Math.min(150, Math.round(vw / 8));
   apply(); checkMissing();
   if (document.fonts && document.fonts.load) {
-    document.fonts.load('100px "Davinci Font"').then(function () { fit(ed); fit(lb); draw(); });
+    document.fonts.load('100px "Davinci Font"').then(function () { layoutText(); draw(); });
     document.fonts.load('600 20px "Nunito"').then(draw).catch(function () {});
-    document.fonts.ready.then(function () { fit(ed); fit(lb); draw(); });
+    document.fonts.ready.then(function () { layoutText(); draw(); });
   }
   if (vw >= 900) { ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length); }
 })();
