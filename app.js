@@ -1,5 +1,5 @@
 (function () {
-  var APP_VERSION = "20261201g";
+  var APP_VERSION = "20261201h";
   // 網頁（index.html）和程式（app.js）版本不一致時，直接提示，而不是悄悄壞掉
   if (document.documentElement.getAttribute("data-v") !== APP_VERSION && window.__showErr) {
     window.__showErr("頁面檔案版本不一致：請把 index.html、style.css、app.js 三個檔案都重新上傳，然後重新整理（手機請清除瀏覽器快取或關掉分頁重開）。");
@@ -108,8 +108,8 @@
     fg: [["#2C3A4A", "深藍灰"], ["#F5F2EC", "淺米"], ["#C66240", "磚橘"]]
   };
   var RATIO = { "1:1": [1080, 1080], "4:5": [1080, 1350], "9:16": [1080, 1920] };
-  var ALIGN_FX = { left: 0, center: 0.5, right: 1 };
-  var st = { img: null, imgUrl: null, ratio: "1:1", bg: "#EDE8DF", fg: "#2C3A4A", pct: 80, fx: .5, fy: .5, box: null, angle: 0, align: "center", credit: true };
+  function clampR(n) { return Math.max(-0.5, Math.min(1.5, n)); }   // 文字中心可以超出畫面，被照片邊緣切掉
+  var st = { img: null, imgUrl: null, ratio: "1:1", bg: "#EDE8DF", fg: "#2C3A4A", pct: 80, px: .5, py: .5, box: null, angle: 0, align: "center", credit: true };
 
   /* ---- 顏色：少量常用色 + 彈出色盤（拖曳選色）+ 我的顏色（存在瀏覽器）+ 色碼 ---- */
   function normHex(v) {
@@ -236,18 +236,20 @@
   ps.addEventListener("input", onPs); bindNumber(psn, ps, onPs);
   $("cr").addEventListener("change", function (e) { st.credit = e.target.checked; draw(); });
 
-  /* ---- 對齊／位置／旋轉（位置以「旋轉後的實際外框」計算，旋轉後也能貼到任一邊）---- */
+  /* ---- 對齊／位置／旋轉（位置不設邊界：字可以被照片邊緣切掉）---- */
   function setAlignUI() {
     document.querySelectorAll("[data-a]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.a === st.align ? "true" : "false"); });
   }
   document.querySelectorAll("[data-a]").forEach(function (b) {
-    b.addEventListener("click", function () { st.align = b.dataset.a; st.fx = ALIGN_FX[st.align]; setAlignUI(); draw(); });
+    b.addEventListener("click", function () {      // 齊左／齊右 = 旋轉後的外框剛好貼齊畫面邊緣（留一點邊距）
+      st.align = b.dataset.a;
+      var bx = st.box, half = bx ? (bx.bw / 2 + bx.mg) / bx.W : 0.25;
+      st.px = st.align === "left" ? half : st.align === "right" ? 1 - half : .5;
+      setAlignUI(); draw();
+    });
   });
   function moveBy(dx, dy) {      // 單位：畫面寬度的 1%
-    var b = st.box; if (!b) return;
-    if (b.hiX > b.loX) st.fx = clamp01(st.fx + dx * .01 * cv.width / (b.hiX - b.loX));
-    if (b.hiY > b.loY) st.fy = clamp01(st.fy + dy * .01 * cv.width / (b.hiY - b.loY));
-    draw();
+    st.px = clampR(st.px + dx * .01); st.py = clampR(st.py + dy * .01 * cv.width / cv.height); draw();
   }
   document.querySelectorAll(".nudge [data-dx]").forEach(function (b) {
     var t = null, iv = null;
@@ -257,32 +259,26 @@
     ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
     b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); step(); } });
   });
-  var rot = $("rot"), rot2 = $("rot2"), rotn = $("rotn");
+  var rot = $("rot"), rotn = $("rotn");
   function setAngle(v, src) {
     st.angle = +v;
-    if (src !== rot) rot.value = v; if (src !== rot2) rot2.value = v;
+    if (src !== rot) rot.value = v;
     if (document.activeElement !== rotn) rotn.value = v;
     draw();
   }
   rot.addEventListener("input", function () { setAngle(rot.value, rot); });
-  rot2.addEventListener("input", function () { setAngle(rot2.value, rot2); });
   bindNumber(rotn, rot, function () { setAngle(rot.value, rotn); });
-  $("rst").addEventListener("click", function () { st.fx = ALIGN_FX[st.align]; st.fy = .5; setAngle(0); });
+  $("rst").addEventListener("click", function () { st.px = .5; st.py = .5; st.align = "center"; setAlignUI(); setAngle(0); });
 
-  /* ---- 放大編輯：圖片佔滿整個螢幕；按「編輯選項」才展開全部分頁 ---- */
-  var xp = $("xp"), ep = $("ep"), wsEl = document.querySelector(".workspace") || document.body;
-  function setPanelOpen(on) {
-    wsEl.classList.toggle("panel-open", on); ep.textContent = on ? "收起選項" : "編輯選項";
-    if (on) wsEl.scrollTop = 0;
-  }
+  /* ---- 放大編輯：大預覽 + 全部功能（5 個分頁）都在同一個全螢幕畫面裡 ---- */
+  var xp = $("xp"), wsEl = document.querySelector(".workspace") || document.body;
   function setExpanded(on) {
-    closePop(); setPanelOpen(false);
+    closePop();
     wsEl.classList.toggle("expanded", on); document.body.classList.toggle("noscroll", on);
     xp.textContent = on ? "縮小" : "放大編輯";
     if (on) wsEl.scrollTop = 0; else if (wsEl.scrollIntoView) wsEl.scrollIntoView({ block: "start" });
   }
   xp.addEventListener("click", function () { setExpanded(!wsEl.classList.contains("expanded")); });
-  ep.addEventListener("click", function () { setPanelOpen(!wsEl.classList.contains("panel-open")); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && wsEl.classList.contains("expanded") && !openPop) setExpanded(false); });
 
   function setImage(img, url) {
@@ -329,14 +325,12 @@
     });
     var k = maxW > W * .9 ? W * .9 / maxW : 1;     // 太寬就整體縮小，不會被切掉
 
-    // 區塊外框（含旋轉）決定可移動範圍：fx/fy = 0 貼邊、1 貼對邊，旋轉後的字也能貼到任一邊
+    // 位置：st.px / st.py 是文字區塊「中心」在畫面中的比例，沒有邊界，可被照片邊緣切掉
     var n = seqs.length, wBlk = maxW * k, hBlk = ((n - 1) * lineH + base * .85) * k, th = st.angle * Math.PI / 180;
     var bw = Math.abs(wBlk * Math.cos(th)) + Math.abs(hBlk * Math.sin(th));
     var bh = Math.abs(wBlk * Math.sin(th)) + Math.abs(hBlk * Math.cos(th));
-    var mg = W * .04;
-    var loX = mg + bw / 2, hiX = W - mg - bw / 2, loY = mg + bh / 2, hiY = H - mg - bh / 2;
-    var cx = hiX > loX ? loX + st.fx * (hiX - loX) : W / 2, cy = hiY > loY ? loY + st.fy * (hiY - loY) : H / 2;
-    st.box = { loX: loX, hiX: hiX, loY: loY, hiY: hiY };
+    var cx = st.px * W, cy = st.py * H;
+    st.box = { bw: bw, bh: bh, mg: W * .04, W: W };      // 給「齊左／齊右」算貼齊位置用
     var eff = s.flipped ? (st.align === "left" ? "right" : st.align === "right" ? "left" : "center") : st.align;   // 翻轉後左右對調
     ctx.save();
     ctx.translate(cx, cy); ctx.rotate(th); ctx.scale(s.flipped ? -k : k, k);
@@ -357,13 +351,9 @@
   }
 
   var drag = false;
-  function move(e) {
+  function move(e) {      // 手指／滑鼠可以拖到畫面外（已 capture），字就會被邊緣切掉
     var r = cv.getBoundingClientRect();
-    var b = st.box; if (!b) return;
-    var px = (e.clientX - r.left) / r.width * cv.width, py = (e.clientY - r.top) / r.height * cv.height;   // 滑鼠位置 = 文字區塊中心
-    st.fx = b.hiX > b.loX ? clamp01((px - b.loX) / (b.hiX - b.loX)) : .5;
-    st.fy = b.hiY > b.loY ? clamp01((py - b.loY) / (b.hiY - b.loY)) : .5;
-    draw();
+    st.px = clampR((e.clientX - r.left) / r.width); st.py = clampR((e.clientY - r.top) / r.height); draw();
   }
   cv.addEventListener("pointerdown", function (e) { drag = true; cv.setPointerCapture(e.pointerId); move(e); });
   cv.addEventListener("pointermove", function (e) { if (drag) move(e); });

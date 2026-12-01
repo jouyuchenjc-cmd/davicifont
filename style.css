@@ -235,33 +235,15 @@ html { scroll-behavior: smooth; }
 
 .actions button { white-space: nowrap; }
 
-/* ---- 放大編輯：預設圖片佔滿整個螢幕；「編輯選項」按下才展開分頁 ---- */
+/* ---- 放大編輯：大預覽 + 全部功能（5 個分頁）都在同一個全螢幕畫面裡 ---- */
 body.noscroll { overflow: hidden; }
-.xbar, #ep { display: none; }
 .workspace.expanded {
-  position: fixed; inset: 0; z-index: 100; margin: 0; padding: 14px 20px 20px;
+  position: fixed; inset: 0; z-index: 100; margin: 0; padding: 18px 24px 28px;
   background: var(--color-bg); overflow-y: auto; overscroll-behavior: contain; align-content: start;
-  grid-template-columns: 1fr;
 }
-.workspace.expanded .ws-preview { position: static; box-shadow: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.workspace.expanded .ws-preview .cv-wrap { width: 100%; }
-.workspace.expanded .ws-preview #cv { max-height: calc(100vh - 235px); max-height: calc(100dvh - 235px); max-width: 100%; }
-.workspace.expanded .ws-preview .note.small { display: block; margin: 0; }
-.workspace.expanded .xbar { display: flex; flex-wrap: wrap; gap: 10px 20px; justify-content: center; align-items: center; }
-.workspace.expanded #ep { display: inline-flex; }
-.workspace.expanded .actions { flex-wrap: wrap; margin-top: 0; }
-.workspace.expanded .ws-panel { display: none; }
-/* 展開選項：預覽縮小並固定在上方，下面是完整分頁 */
-.workspace.expanded.panel-open { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-.workspace.expanded.panel-open .ws-panel { display: block; }
-.workspace.expanded.panel-open .xbar { display: none; }
-.workspace.expanded.panel-open .ws-preview { position: sticky; top: 0; }
-.workspace.expanded.panel-open .ws-preview #cv { max-height: calc(100vh - 170px); max-height: calc(100dvh - 170px); }
+.workspace.expanded .ws-preview #cv { max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); }
 @media (max-width: 900px) {
-  .workspace.expanded { padding: 10px 12px 20px; }
-  .workspace.expanded.panel-open { grid-template-columns: 1fr; gap: 14px; padding-top: 0; }
-  .workspace.expanded.panel-open .ws-preview { z-index: 15; background: var(--color-bg); padding: 10px 0; box-shadow: 0 10px 8px -10px rgba(44,58,74,.35); }
-  .workspace.expanded.panel-open .ws-preview #cv { max-height: 34vh; max-height: 34dvh; }
+  .workspace.expanded { padding: 0 12px 24px; gap: 14px; }
+  .workspace.expanded .ws-preview { top: 0; padding-top: 12px; }
+  .workspace.expanded .ws-preview #cv { max-height: 40vh; max-height: 40dvh; }
 }
-
-.workspace.expanded #ep { justify-content: center; }
