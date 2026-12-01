@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Davinci Font — A mirror-written font</title>
+<meta name="description" content="一套鏡像書寫風格的手繪字型。用你的鍵盤打幾個字，做成圖片下載或分享。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="specimen-row" aria-label="字型展示">
+    <div class="stage">
+      <textarea id="ed" class="word mirror" rows="1" spellcheck="false" autocomplete="off"
+        placeholder="type here" aria-label="輸入文字">davinci</textarea>
+    </div>
+    <aside class="meta">
+      <textarea id="lb" class="label mirror" rows="1" spellcheck="false" autocomplete="off"
+        aria-label="署名文字（可編輯）">Triple.Cell_illustration</textarea>
+    </aside>
+  </section>
+
+  <p class="tagline">A mirror-written font</p>
+  <p class="hint">用你的鍵盤打字，看看它長什麼樣</p>
+  <p id="warn" class="warn" hidden>有些字元（例如重音字母、中文）這套字型還沒有設計，會顯示成備用字體（思源黑體）。</p>
+
+  <div class="controls">
+    <button id="fl" type="button" class="toggle" aria-pressed="false">水平翻轉（變正常字形）</button>
+    <label class="switch" id="mrWrap">
+      <input id="mr" type="checkbox" checked>
+      <span class="track"></span>
+      從右往左
+    </label>
+    <label class="ctl">字級
+      <input id="sz" type="range" min="24" max="260" value="120">
+      <input id="szn" class="num-in" type="number" min="24" max="260" step="1" value="120" inputmode="numeric" aria-label="字級數值">
+    </label>
+    <label class="ctl">字距
+      <input id="tr" type="range" min="-200" max="300" value="0">
+      <input id="trn" class="num-in" type="number" min="-200" max="300" step="1" value="0" inputmode="numeric" aria-label="字距數值">
+    </label>
+  </div>
+
+  <div class="chips" role="group" aria-label="範例文字">
+    <button type="button" data-t="davinci">davinci</button>
+    <button type="button" data-t="The quick brown fox jumps over the lazy dog">全字母句</button>
+    <button type="button" data-t="ABCDEFGHIJKLMNOPQRSTUVWXYZ">大寫</button>
+    <button type="button" data-t="abcdefghijklmnopqrstuvwxyz">小寫</button>
+    <button type="button" data-t="0123456789 !?&@#$%">數字與符號</button>
+  </div>
+
+  <section class="card export" aria-labelledby="ex-h">
+    <h2 id="ex-h">做成圖片</h2>
+    <p class="note">把上面打的字做成圖片，下載或分享。也可以上傳自己的照片，把字印上去。圖片只會在你的瀏覽器裡處理，不會上傳到任何地方。</p>
+
+    <div class="cv-wrap"><canvas id="cv" aria-label="圖片預覽"></canvas></div>
+    <p class="note small">在圖上拖曳，可以移動文字位置</p>
+
+    <div class="opts">
+      <div class="opt-row">
+        <span class="lbl">底圖</span>
+        <label class="toggle file-btn">上傳照片<input id="up" type="file" accept="image/*" hidden></label>
+        <button id="clr" type="button" class="toggle" hidden>移除照片</button>
+      </div>
+      <div class="opt-row" id="rowRatio">
+        <span class="lbl">比例</span>
+        <div class="seg" role="group" aria-label="圖片比例">
+          <button type="button" class="toggle" data-r="1:1" aria-pressed="true">1:1</button>
+          <button type="button" class="toggle" data-r="4:5" aria-pressed="false">4:5</button>
+          <button type="button" class="toggle" data-r="9:16" aria-pressed="false">9:16</button>
+        </div>
+      </div>
+      <div class="opt-row" id="rowBg">
+        <span class="lbl">背景色</span>
+        <div class="swatches" id="bgSw" role="group" aria-label="背景色"></div>
+        <span class="hexbox"><input id="bgHex" class="hex-in" type="text" maxlength="7" placeholder="#2C3A4A" spellcheck="false" autocomplete="off" aria-label="背景色色碼"><input id="bgPick" class="pick" type="color" aria-label="背景色選色器"></span>
+      </div>
+      <div class="opt-row">
+        <span class="lbl">字色</span>
+        <div class="swatches" id="fgSw" role="group" aria-label="字色"></div>
+        <span class="hexbox"><input id="fgHex" class="hex-in" type="text" maxlength="7" placeholder="#2C3A4A" spellcheck="false" autocomplete="off" aria-label="字色色碼"><input id="fgPick" class="pick" type="color" aria-label="字色選色器"></span>
+      </div>
+      <div class="opt-row">
+        <label class="ctl">圖上字級
+          <input id="ps" type="range" min="4" max="40" value="14">
+        </label>
+        <label class="switch">
+          <input id="cr" type="checkbox" checked>
+          <span class="track"></span>
+          加上署名
+        </label>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="dl" type="button" class="cta">下載圖片</button>
+      <button id="sh" type="button" class="toggle">分享</button>
+    </div>
+    <p id="msg" class="msg" role="status" aria-live="polite"></p>
+  </section>
+</main>
+
+<footer>
+  <p>目前只有 A–Z、a–z、0–9 與常用標點（共 94 個字元），沒有重音字母（如 é、ñ）、中文與其他符號，這些字會顯示成備用字體（思源黑體）。</p>
+  <p class="copy">&copy; 2026 Triple.Cell_illustration &times; Lurn Creative Ltd.<br>未經許可請勿下載、轉載或用於商業用途。</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
