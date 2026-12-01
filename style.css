@@ -233,20 +233,17 @@ html { scroll-behavior: smooth; }
   .tabpanel { min-height: 0; }
 }
 
-/* ---- 放大編輯 ---- */
-.xbar { display: none; }
-body.noscroll { overflow: hidden; }
-.ws-preview.expanded {
-  position: fixed; inset: 0; top: 0; z-index: 100; background: var(--color-bg); box-shadow: none;
-  padding: 14px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; overflow: auto;
-}
-.ws-preview.expanded .cv-wrap { flex: 1 1 auto; min-height: 0; width: 100%; align-items: center; }
-.ws-preview.expanded #cv { max-height: calc(100vh - 250px); max-height: calc(100dvh - 250px); max-width: 100%; }
-.ws-preview.expanded .note.small { display: block; margin: 0; }
-.ws-preview.expanded .xbar { display: flex; flex-wrap: wrap; gap: 12px 22px; justify-content: center; align-items: center; }
-.ws-preview.expanded .actions { margin-top: 0; }
-@media (max-width: 900px) { .ws-preview.expanded { padding: 10px 12px 14px; } .ws-preview.expanded #cv { max-height: calc(100dvh - 270px); } }
 .actions button { white-space: nowrap; }
-.ws-preview.expanded .actions { flex-wrap: nowrap; }
-.ws-preview.expanded .actions .cta { padding: 10px 22px; }
-.ws-preview.expanded .actions .toggle { padding: 10px 18px; }
+
+/* ---- 放大編輯：整個編輯器（大預覽 + 全部分頁）全螢幕 ---- */
+body.noscroll { overflow: hidden; }
+.workspace.expanded {
+  position: fixed; inset: 0; z-index: 100; margin: 0; padding: 18px 24px 28px;
+  background: var(--color-bg); overflow-y: auto; overscroll-behavior: contain; align-content: start;
+}
+.workspace.expanded .ws-preview #cv { max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); }
+@media (max-width: 900px) {
+  .workspace.expanded { padding: 0 12px 24px; gap: 14px; }
+  .workspace.expanded .ws-preview { top: 0; padding-top: 12px; }
+  .workspace.expanded .ws-preview #cv { max-height: 38vh; max-height: 38dvh; }
+}

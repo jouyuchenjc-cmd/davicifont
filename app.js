@@ -247,27 +247,27 @@
     ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, stop); });
     b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); step(); } });
   });
-  var rot = $("rot"), rot2 = $("rot2"), rotn = $("rotn");
+  var rot = $("rot"), rotn = $("rotn");
   function setAngle(v, src) {
     st.angle = +v;
-    if (src !== rot) rot.value = v; if (src !== rot2) rot2.value = v;
+    if (src !== rot) rot.value = v;
     if (document.activeElement !== rotn) rotn.value = v;
     draw();
   }
   rot.addEventListener("input", function () { setAngle(rot.value, rot); });
-  rot2.addEventListener("input", function () { setAngle(rot2.value, rot2); });
   bindNumber(rotn, rot, function () { setAngle(rot.value, rotn); });
   $("rst").addEventListener("click", function () { st.fx = ALIGN_FX[st.align]; st.fy = .5; setAngle(0); });
 
-  /* ---- 放大編輯 ---- */
-  var xp = $("xp"), pvEl = document.querySelector(".ws-preview");
+  /* ---- 放大編輯：整個編輯器（大預覽 + 全部分頁）全螢幕 ---- */
+  var xp = $("xp"), wsEl = document.querySelector(".workspace");
   function setExpanded(on) {
     closePop();
-    pvEl.classList.toggle("expanded", on); document.body.classList.toggle("noscroll", on);
+    wsEl.classList.toggle("expanded", on); document.body.classList.toggle("noscroll", on);
     xp.textContent = on ? "縮小" : "放大編輯";
+    if (on) wsEl.scrollTop = 0; else wsEl.scrollIntoView({ block: "start" });
   }
-  xp.addEventListener("click", function () { setExpanded(!pvEl.classList.contains("expanded")); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && pvEl.classList.contains("expanded") && !openPop) setExpanded(false); });
+  xp.addEventListener("click", function () { setExpanded(!wsEl.classList.contains("expanded")); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && wsEl.classList.contains("expanded") && !openPop) setExpanded(false); });
 
   function setImage(img, url) {
     if (st.imgUrl) URL.revokeObjectURL(st.imgUrl);
@@ -354,13 +354,32 @@
   ["pointerup", "pointercancel"].forEach(function (ev) { cv.addEventListener(ev, function () { drag = false; }); });
 
   function say(t) { msg.textContent = t; }
-  $("dl").addEventListener("click", function () {
+  // 手機：呼叫系統分享選單，選單裡的「儲存影像／儲存到相簿」會把圖存進相簿；電腦：下載到「下載」資料夾
+  var dl = $("dl");
+  var canShareFiles = (function () {
+    try { return !!(navigator.canShare && navigator.canShare({ files: [new File(["x"], "a.png", { type: "image/png" })] })); } catch (e) { return false; }
+  })();
+  var toAlbum = canShareFiles && window.matchMedia("(pointer: coarse)").matches;
+  if (toAlbum) dl.textContent = "存到相簿";
+
+  function downloadBlob(b) {
+    var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "davinci-font.png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    say("已下載到「下載」資料夾。");
+  }
+  dl.addEventListener("click", function () {
     cv.toBlob(function (b) {
       if (!b) { say("無法產生圖片，請換一張照片再試。"); return; }
-      var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "davinci-font.png";
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-      say("已下載。");
+      if (!toAlbum) { downloadBlob(b); return; }
+      var f = new File([b], "davinci-font.png", { type: "image/png" });
+      navigator.share({ files: [f], title: "Davinci Font" }).then(function () {
+        say("完成。如果要存到相簿，請在選單裡選「儲存影像」。");
+      }).catch(function (err) {
+        if (err && err.name === "AbortError") return;          // 使用者自己關掉選單
+        downloadBlob(b);                                       // 分享失敗就退回一般下載
+      });
+      say("請在跳出的選單中選「儲存影像」或「儲存到相簿」。");
     }, "image/png");
   });
   $("sh").addEventListener("click", function () {
